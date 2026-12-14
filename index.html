@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1120" />
+<title>Hydrate &amp; Meds</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #121a2e;
+    --panel-2: #182340;
+    --line: #243154;
+    --text: #e8eefc;
+    --muted: #8a97b8;
+    --accent: #38bdf8;
+    --accent-2: #0ea5e9;
+    --water: #3ab7f0;
+    --water-deep: #1d7fd4;
+    --good: #34d399;
+    --bad: #fb7185;
+    --warn: #fbbf24;
+    --shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 50% -10%, #142040 0%, var(--bg) 55%) fixed;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 18px 16px 48px; }
+  header { text-align: center; margin: 6px 0 18px; }
+  header h1 { font-size: 22px; margin: 0; letter-spacing: .3px; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+  .card {
+    background: linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 140%);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 { font-size: 15px; margin: 0 0 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .8px; }
+
+  /* Water section */
+  .water-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+  .count { font-size: 34px; font-weight: 700; }
+  .count small { font-size: 15px; color: var(--muted); font-weight: 500; }
+  .ml { color: var(--muted); font-size: 13px; }
+
+  .bottle-area { display: flex; justify-content: center; margin: 8px 0 6px; }
+  .bottle {
+    position: relative;
+    width: 150px;
+    height: 260px;
+    cursor: pointer;
+    user-select: none;
+    transition: transform .12s ease;
+    outline: none;
+  }
+  .bottle:active { transform: scale(.97); }
+  .bottle svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .tap-hint {
+    text-align: center; color: var(--muted); font-size: 12px; margin-top: 2px;
+    transition: opacity .3s;
+  }
+
+  .water-btns { display: flex; gap: 10px; margin-top: 14px; }
+  button {
+    font: inherit; color: var(--text); cursor: pointer;
+    background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 12px; padding: 11px 14px; flex: 1;
+    transition: background .15s, transform .08s, border-color .15s;
+  }
+  button:active { transform: translateY(1px); }
+  button.primary { background: linear-gradient(180deg, var(--accent) 0%, var(--accent-2) 100%); border-color: transparent; color: #04233a; font-weight: 700; }
+  button.ghost { background: transparent; }
+  button.sm { flex: none; padding: 8px 12px; font-size: 13px; }
+
+  .goal-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .goal-row label { color: var(--muted); font-size: 13px; }
+  .goal-row input {
+    width: 64px; background: var(--bg); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 8px; font: inherit; text-align: center;
+  }
+  .streak { color: var(--muted); font-size: 12px; margin-left: auto; }
+
+  /* 7-day history strip */
+  .history {
+    display: flex; gap: 6px; margin: 14px 2px 2px; align-items: flex-end;
+  }
+  .hist-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .hist-bar-track {
+    width: 100%; height: 56px; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 7px; display: flex; align-items: flex-end; overflow: hidden;
+  }
+  .hist-bar {
+    width: 100%; border-radius: 0 0 6px 6px;
+    background: linear-gradient(180deg, #5cc9f5 0%, #1d7fd4 100%);
+    transition: height .4s ease;
+  }
+  .hist-bar.met { background: linear-gradient(180deg, #34d399 0%, #10b981 100%); }
+  .hist-count { font-size: 11px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .hist-count.zero { color: var(--muted); }
+  .hist-label { font-size: 10px; color: var(--muted); }
+  .hist-day.today .hist-label { color: var(--accent); font-weight: 700; }
+
+  /* Meds */
+  .add-med { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .add-med input {
+    background: var(--bg); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 10px; font: inherit;
+  }
+  .add-med input[name=name] { flex: 1 1 140px; }
+  .add-med input[name=dose] { flex: 1 1 90px; }
+  .add-med input[name=time] { flex: 0 0 110px; }
+
+  .med { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-top: 1px solid var(--line); }
+  .med:first-child { border-top: none; }
+  .med .time { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 15px; min-width: 62px; }
+  .med .info { flex: 1; min-width: 0; }
+  .med .info .nm { font-weight: 600; }
+  .med .info .ds { color: var(--muted); font-size: 12px; }
+  .med .status { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+  .status.pending { background: rgba(251,191,36,.15); color: var(--warn); }
+  .status.taken { background: rgba(52,211,153,.15); color: var(--good); }
+  .status.missed { background: rgba(251,113,133,.15); color: var(--bad); }
+  .med .acts { display: flex; gap: 6px; }
+  .icon-btn { flex: none; padding: 7px 9px; border-radius: 10px; font-size: 13px; line-height: 1; }
+  .icon-btn.take { color: var(--good); }
+  .icon-btn.miss { color: var(--bad); }
+  .icon-btn.del { color: var(--muted); }
+  .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 14px 0; }
+
+  /* Log */
+  .log-item { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-top: 1px solid var(--line); font-size: 13px; }
+  .log-item:first-child { border-top: none; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .dot.water { background: var(--water); }
+  .dot.taken { background: var(--good); }
+  .dot.missed { background: var(--bad); }
+  .log-item .lt { color: var(--muted); margin-left: auto; font-variant-numeric: tabular-nums; }
+  .log-head { display: flex; align-items: center; justify-content: space-between; }
+
+  .foot { text-align: center; color: var(--muted); font-size: 11px; margin-top: 8px; line-height: 1.5; }
+
+  /* Fill-pop animation on the bottle */
+  @keyframes pop { 0% { transform: scale(1);} 40% { transform: scale(1.04);} 100% { transform: scale(1);} }
+  .bottle.pop { animation: pop .3s ease; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>💧 Hydrate &amp; Meds</h1>
+    <p>Tap the bottle to log a glass. Tracker only — not medical advice.</p>
+  </header>
+
+  <!-- WATER -->
+  <section class="card">
+    <h2>Water today</h2>
+    <div class="water-top">
+      <div class="count"><span id="glasses">0</span><small>/<span id="goal">8</span> glasses</small></div>
+      <div class="ml" id="mlText">0 ml</div>
+    </div>
+
+    <div class="bottle-area">
+      <div class="bottle" id="bottle" role="button" tabindex="0" aria-label="Add a glass of water">
+        <svg viewBox="0 0 150 260" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#5cc9f5"/>
+              <stop offset="100%" stop-color="#1d7fd4"/>
+            </linearGradient>
+            <clipPath id="bottleClip">
+              <path d="M52 8 h46 a6 6 0 0 1 6 6 v16 q0 8 6 14 l6 6 q12 12 12 30 v150 a22 22 0 0 1 -22 22 h-62 a22 22 0 0 1 -22 -22 v-150 q0 -18 12 -30 l6 -6 q6 -6 6 -14 v-16 a6 6 0 0 1 6 -6 z"/>
+            </clipPath>
+          </defs>
+
+          <!-- water fill (inside clip) -->
+          <g clip-path="url(#bottleClip)">
+            <rect x="0" width="150" fill="rgba(255,255,255,.03)" y="0" height="260"/>
+            <g id="waterGroup">
+              <rect id="waterRect" x="0" y="260" width="150" height="260" fill="url(#waterGrad)"/>
+              <path id="wave" d="" fill="#6fd0f7" opacity="0.6"/>
+            </g>
+          </g>
+
+          <!-- bottle outline -->
+          <path d="M52 8 h46 a6 6 0 0 1 6 6 v16 q0 8 6 14 l6 6 q12 12 12 30 v150 a22 22 0 0 1 -22 22 h-62 a22 22 0 0 1 -22 -22 v-150 q0 -18 12 -30 l6 -6 q6 -6 6 -14 v-16 a6 6 0 0 1 6 -6 z"
+                fill="none" stroke="#3a4a74" stroke-width="3"/>
+          <!-- cap -->
+          <rect x="54" y="0" width="42" height="12" rx="4" fill="#3a4a74"/>
+        </svg>
+      </div>
+    </div>
+    <div class="tap-hint" id="tapHint">tap to fill a glass</div>
+
+    <div class="history" id="history"></div>
+
+    <div class="water-btns">
+      <button class="primary" id="addGlass">+ Glass</button>
+      <button class="ghost" id="removeGlass">− Glass</button>
+      <button class="ghost" id="resetToday">Reset today</button>
+    </div>
+
+    <div class="goal-row">
+      <label for="goalInput">Daily goal</label>
+      <input id="goalInput" type="number" min="1" max="30" inputmode="numeric" />
+      <label>glasses</label>
+      <span class="streak" id="streak"></span>
+    </div>
+  </section>
+
+  <!-- MEDS -->
+  <section class="card">
+    <h2>Medication schedule</h2>
+    <form class="add-med" id="medForm" autocomplete="off">
+      <input name="name" placeholder="Medication" required maxlength="40" />
+      <input name="dose" placeholder="Dose (e.g. 10mg)" maxlength="30" />
+      <input name="time" type="time" required />
+      <button class="primary sm" type="submit">Add</button>
+    </form>
+    <div id="medList"></div>
+  </section>
+
+  <!-- LOG -->
+  <section class="card">
+    <div class="log-head">
+      <h2 style="margin:0">Today's log</h2>
+      <button class="ghost sm" id="clearLog">Clear</button>
+    </div>
+    <div id="log"></div>
+  </section>
+
+  <p class="foot">
+    Everything is saved on this device in your browser.<br/>
+    This app is a simple tracker and does not provide medical advice.
+  </p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var GLASS_ML = 250;
+  var STORE = "hydrateMeds.v1";
+
+  // ---- date helpers ----
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function nowTime() {
+    var d = new Date();
+    return pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+  function fmt12(hhmm) {
+    var p = hhmm.split(":"), h = +p[0], m = p[1];
+    var ap = h >= 12 ? "PM" : "AM";
+    h = h % 12; if (h === 0) h = 12;
+    return h + ":" + m + " " + ap;
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function keyOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  var WDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+
+  // ---- state ----
+  var state = load();
+
+  function defaultState() {
+    return { goal: 8, day: todayKey(), glasses: 0, meds: [], log: [], history: {} };
+  }
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(STORE));
+      if (!s || typeof s !== "object") return defaultState();
+      s.goal = s.goal || 8;
+      s.meds = s.meds || [];
+      s.log = s.log || [];
+      s.history = s.history || {};
+      return s;
+    } catch (e) { return defaultState(); }
+  }
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
+  }
+
+  // Roll over to a new day: archive yesterday, reset daily counters.
+  function rollOver() {
+    var tk = todayKey();
+    if (state.day === tk) return;
+    if (state.day) {
+      state.history[state.day] = {
+        glasses: state.glasses, goal: state.goal,
+        met: state.glasses >= state.goal
+      };
+    }
+    state.day = tk;
+    state.glasses = 0;
+    state.log = [];
+    // clear per-day med status
+    state.meds.forEach(function (m) { m.status = "pending"; m.statusTime = null; });
+    save();
+  }
+
+  // ---- DOM refs ----
+  var $ = function (id) { return document.getElementById(id); };
+  var bottle = $("bottle");
+  var waterRect = $("waterRect");
+  var wave = $("wave");
+  var waveTimer = null, wavePhase = 0;
+
+  // Fill geometry inside the bottle's clip area (viewBox 0..260 tall)
+  var FILL_TOP = 20;      // top of usable water area
+  var FILL_BOTTOM = 252;  // bottom
+  var FILL_RANGE = FILL_BOTTOM - FILL_TOP;
+
+  function targetFillY() {
+    var frac = state.goal > 0 ? Math.min(1, state.glasses / state.goal) : 0;
+    return FILL_BOTTOM - frac * FILL_RANGE;
+  }
+
+  // animate the water rect y from current to target
+  var animRAF = null;
+  function animateWater() {
+    var target = targetFillY();
+    cancelAnimationFrame(animRAF);
+    function step() {
+      var cur = parseFloat(waterRect.getAttribute("y"));
+      var diff = target - cur;
+      if (Math.abs(diff) < 0.4) {
+        setWaterY(target);
+        return;
+      }
+      setWaterY(cur + diff * 0.18);
+      animRAF = requestAnimationFrame(step);
+    }
+    step();
+  }
+  function setWaterY(y) {
+    waterRect.setAttribute("y", y);
+    waterRect.setAttribute("height", 260 - y + 5);
+    drawWave(y);
+  }
+  // decorative wave along the top of the water
+  function drawWave(y) {
+    if (state.glasses <= 0) { wave.setAttribute("d", ""); return; }
+    var amp = 4, w = 150, segs = 2, d = "M0 " + y;
+    for (var i = 0; i <= segs; i++) {
+      var x1 = (w / segs) * (i - 0.5) + (wavePhase % (w / segs));
+      var x2 = (w / segs) * i + (wavePhase % (w / segs));
+      d += " Q " + x1 + " " + (y - amp) + " " + x2 + " " + y;
+    }
+    d += " L" + w + " 260 L0 260 Z";
+    wave.setAttribute("d", d);
+  }
+  function startWave() {
+    if (waveTimer) return;
+    waveTimer = setInterval(function () {
+      wavePhase = (wavePhase + 3) % 150;
+      drawWave(parseFloat(waterRect.getAttribute("y")));
+    }, 70);
+  }
+
+  // ---- render ----
+  function renderWater() {
+    $("glasses").textContent = state.glasses;
+    $("goal").textContent = state.goal;
+    $("mlText").textContent = (state.glasses * GLASS_ML).toLocaleString() + " ml";
+    $("goalInput").value = state.goal;
+    $("tapHint").style.opacity = state.glasses >= state.goal ? 0 : 1;
+    $("tapHint").textContent = state.glasses >= state.goal ? "goal reached 🎉" : "tap to fill a glass";
+    $("tapHint").style.opacity = 1;
+    renderStreak();
+    renderHistory();
+    animateWater();
+  }
+
+  function renderHistory() {
+    var el = $("history");
+    el.innerHTML = "";
+    var days = [];
+    var d = new Date();
+    for (var i = 6; i >= 0; i--) {
+      var dd = new Date(d);
+      dd.setDate(d.getDate() - i);
+      var key = keyOf(dd);
+      var glasses, goal, met;
+      if (key === state.day) {
+        glasses = state.glasses; goal = state.goal; met = state.glasses >= state.goal;
+      } else if (state.history[key]) {
+        glasses = state.history[key].glasses; goal = state.history[key].goal;
+        met = state.history[key].met;
+      } else {
+        glasses = 0; goal = state.goal; met = false;
+      }
+      days.push({ key: key, wday: dd.getDay(), glasses: glasses, goal: goal, met: met, isToday: key === state.day });
+    }
+    var max = days.reduce(function (m, x) { return Math.max(m, x.glasses, x.goal); }, 1);
+
+    days.forEach(function (x) {
+      var col = document.createElement("div");
+      col.className = "hist-day" + (x.isToday ? " today" : "");
+
+      var count = document.createElement("div");
+      count.className = "hist-count" + (x.glasses === 0 ? " zero" : "");
+      count.textContent = x.glasses;
+
+      var track = document.createElement("div");
+      track.className = "hist-bar-track";
+      var bar = document.createElement("div");
+      bar.className = "hist-bar" + (x.met ? " met" : "");
+      bar.style.height = Math.round((x.glasses / max) * 100) + "%";
+      track.appendChild(bar);
+
+      var label = document.createElement("div");
+      label.className = "hist-label";
+      label.textContent = x.isToday ? "Today" : WDAYS[x.wday];
+
+      col.title = x.glasses + " / " + x.goal + " glasses" + (x.met ? " — goal met" : "");
+      col.appendChild(count); col.appendChild(track); col.appendChild(label);
+      el.appendChild(col);
+    });
+  }
+
+  function renderStreak() {
+    // count consecutive prior days (including today if met) where goal met
+    var streak = 0;
+    var d = new Date();
+    // include today
+    for (var i = 0; i < 400; i++) {
+      var key = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+      var met;
+      if (key === state.day) met = state.glasses >= state.goal;
+      else met = state.history[key] && state.history[key].met;
+      if (met) streak++;
+      else if (key !== state.day) break; // today not met doesn't break; stop once a past day fails
+      else if (key === state.day && !met) { /* today pending, keep looking back */ }
+      d.setDate(d.getDate() - 1);
+    }
+    $("streak").textContent = streak > 0 ? "🔥 " + streak + " day streak" : "";
+  }
+
+  function renderMeds() {
+    var list = $("medList");
+    list.innerHTML = "";
+    if (!state.meds.length) {
+      list.innerHTML = '<div class="empty">No medications yet. Add one above.</div>';
+      return;
+    }
+    state.meds.slice().sort(function (a, b) {
+      return a.time < b.time ? -1 : a.time > b.time ? 1 : 0;
+    }).forEach(function (m) {
+      var row = document.createElement("div");
+      row.className = "med";
+
+      var time = document.createElement("div");
+      time.className = "time";
+      time.textContent = fmt12(m.time);
+
+      var info = document.createElement("div");
+      info.className = "info";
+      var nm = document.createElement("div"); nm.className = "nm"; nm.textContent = m.name;
+      var ds = document.createElement("div"); ds.className = "ds"; ds.textContent = m.dose || "—";
+      info.appendChild(nm); info.appendChild(ds);
+
+      var st = m.status || "pending";
+      var badge = document.createElement("span");
+      badge.className = "status " + st;
+      badge.textContent = st === "taken" ? "Taken" : st === "missed" ? "Missed" : "Pending";
+
+      var acts = document.createElement("div");
+      acts.className = "acts";
+      var takeBtn = iconBtn("✓", "take", function () { setMedStatus(m.id, "taken"); });
+      var missBtn = iconBtn("✕", "miss", function () { setMedStatus(m.id, "missed"); });
+      var delBtn = iconBtn("🗑", "del", function () { deleteMed(m.id); });
+      acts.appendChild(takeBtn); acts.appendChild(missBtn); acts.appendChild(delBtn);
+
+      row.appendChild(time); row.appendChild(info); row.appendChild(badge); row.appendChild(acts);
+      list.appendChild(row);
+    });
+  }
+  function iconBtn(label, cls, fn) {
+    var b = document.createElement("button");
+    b.className = "icon-btn " + cls;
+    b.textContent = label;
+    b.type = "button";
+    b.addEventListener("click", fn);
+    return b;
+  }
+
+  function renderLog() {
+    var el = $("log");
+    el.innerHTML = "";
+    if (!state.log.length) {
+      el.innerHTML = '<div class="empty">Nothing logged yet today.</div>';
+      return;
+    }
+    state.log.slice().reverse().forEach(function (e) {
+      var row = document.createElement("div");
+      row.className = "log-item";
+      var dot = document.createElement("span");
+      dot.className = "dot " + e.kind;
+      var txt = document.createElement("span");
+      txt.textContent = e.text;
+      var t = document.createElement("span");
+      t.className = "lt";
+      t.textContent = fmt12(e.time);
+      row.appendChild(dot); row.appendChild(txt); row.appendChild(t);
+      el.appendChild(row);
+    });
+  }
+
+  function renderAll() { renderWater(); renderMeds(); renderLog(); }
+
+  // ---- actions ----
+  function addToLog(kind, text) {
+    state.log.push({ kind: kind, text: text, time: nowTime() });
+  }
+
+  function addGlass() {
+    state.glasses++;
+    addToLog("water", "Drank a glass (" + GLASS_ML + " ml)");
+    save(); renderWater(); renderLog();
+    popBottle();
+  }
+  function removeGlass() {
+    if (state.glasses <= 0) return;
+    state.glasses--;
+    // remove most recent water log entry
+    for (var i = state.log.length - 1; i >= 0; i--) {
+      if (state.log[i].kind === "water") { state.log.splice(i, 1); break; }
+    }
+    save(); renderWater(); renderLog();
+  }
+  function resetToday() {
+    state.glasses = 0;
+    state.log = [];
+    state.meds.forEach(function (m) { m.status = "pending"; m.statusTime = null; });
+    save(); renderAll();
+  }
+  function popBottle() {
+    bottle.classList.remove("pop");
+    void bottle.offsetWidth;
+    bottle.classList.add("pop");
+  }
+
+  function setMedStatus(id, status) {
+    var m = find(id);
+    if (!m) return;
+    m.status = status;
+    m.statusTime = nowTime();
+    addToLog(status, m.name + (m.dose ? " (" + m.dose + ")" : "") + " — " + (status === "taken" ? "taken" : "missed"));
+    save(); renderMeds(); renderLog();
+  }
+  function deleteMed(id) {
+    state.meds = state.meds.filter(function (m) { return m.id !== id; });
+    save(); renderMeds();
+  }
+  function find(id) {
+    for (var i = 0; i < state.meds.length; i++) if (state.meds[i].id === id) return state.meds[i];
+    return null;
+  }
+
+  // ---- events ----
+  bottle.addEventListener("click", addGlass);
+  bottle.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); addGlass(); }
+  });
+  $("addGlass").addEventListener("click", addGlass);
+  $("removeGlass").addEventListener("click", removeGlass);
+  $("resetToday").addEventListener("click", resetToday);
+
+  $("goalInput").addEventListener("change", function () {
+    var v = parseInt(this.value, 10);
+    if (isNaN(v) || v < 1) v = 1;
+    if (v > 30) v = 30;
+    state.goal = v;
+    this.value = v;
+    save(); renderWater();
+  });
+
+  $("medForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = e.target;
+    var name = f.name.value.trim();
+    var time = f.time.value;
+    if (!name || !time) return;
+    state.meds.push({
+      id: uid(), name: name, dose: f.dose.value.trim(),
+      time: time, status: "pending", statusTime: null
+    });
+    f.reset();
+    save(); renderMeds();
+  });
+
+  $("clearLog").addEventListener("click", function () {
+    state.log = [];
+    save(); renderLog();
+  });
+
+  // ---- init ----
+  rollOver();
+  setWaterY(FILL_BOTTOM); // start empty, then animate up
+  renderAll();
+  startWave();
+
+  // check for day rollover while the app stays open
+  setInterval(function () {
+    if (state.day !== todayKey()) { rollOver(); renderAll(); }
+  }, 60000);
+})();
+</script>
+</body>
+</html>
